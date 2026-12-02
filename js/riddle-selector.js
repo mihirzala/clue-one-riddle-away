@@ -86,33 +86,25 @@ function recordRiddlesShown(riddleIds, todayKey) {
     }
 }
 
-// Picks exactly one riddle per tier (1..10), deterministically, for the
-// given player + date. Recently-shown riddles are avoided when the tier has
-// another valid option; otherwise the deterministic pick is used anyway
-// (correctness of the difficulty curve outranks repeat avoidance).
+// Picks today's chain of 10 linked riddles, deterministically, for the given
+// player + date. A chain's riddles are only meaningful together (answer N is
+// the clue for riddle N+1), so a whole chain is chosen, never mixed. Chains
+// the player saw recently are avoided when another chain is available.
 function pickDailyRiddles(playerId, dateKey) {
     const recentHistory = pruneRecentRiddleHistory(readRecentRiddleHistory(), dateKey);
-    // Only avoid riddles shown on a DIFFERENT day. Today's own past selection
-    // (e.g. from an earlier attempt today, after a bust) must stay eligible,
-    // or a retry on the same day would reroll instead of reusing today's set.
+    // Only avoid chains shown on a DIFFERENT day, so a retry on the same day
+    // reuses today's chain instead of rerolling.
     const avoidIds = new Set(
         Object.entries(recentHistory)
             .filter(([, shownOn]) => shownOn !== dateKey)
             .map(([riddleId]) => riddleId)
     );
-    const selected = [];
 
-    for (const tier of RIDDLE_TIERS) {
-        const candidates = ENGLISH_RIDDLE_POOL[tier];
-        const fresh = candidates.filter((riddle) => !avoidIds.has(riddle.id));
-        const pool = fresh.length > 0 ? fresh : candidates;
+    const fresh = CHAIN_NAMES.filter((name) => !avoidIds.has(RIDDLE_CHAINS[name][0].id));
+    const names = fresh.length > 0 ? fresh : CHAIN_NAMES;
 
-        const seed = hashStringToInt(`${playerId}|${dateKey}|tier${tier}`);
-        const rng = mulberry32(seed);
-        const index = Math.floor(rng() * pool.length);
+    const rng = mulberry32(hashStringToInt(`${playerId}|${dateKey}|chain`));
+    const chain = RIDDLE_CHAINS[names[Math.floor(rng() * names.length)]];
 
-        selected.push({ ...pool[index] });
-    }
-
-    return selected;
+    return chain.map((riddle) => ({ ...riddle }));
 }

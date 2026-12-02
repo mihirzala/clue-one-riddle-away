@@ -1,447 +1,331 @@
-// English riddle pool.
+// English riddle chains.
 //
-// Organized by tier (1-10, matching the daily difficulty curve). Each tier
-// holds several interchangeable riddles so that different players can get
-// different — but equally difficult — riddles in the same slot. See
-// js/riddle-selector.js for how a specific riddle is picked per player/day.
+// Every daily challenge is ONE chain of exactly 10 linked riddles. The answer
+// to riddle N is the clue for riddle N+1: a clue contains the {{PREV}}
+// placeholder, which game.js fills with the player's just-solved answer.
+// Riddle 1 of a chain stands alone; riddles 2-10 each depend on the answer
+// before them, and riddle 10's clue builds on riddle 9's answer. Difficulty
+// and points still climb from riddle 1 to riddle 10.
+// js/riddle-selector.js picks which chain a player gets each day.
 //
-// Fields:
-//   id            stable unique identifier, used for recent-history tracking
-//   tier          1-10, matches ENGLISH_RIDDLE_POOL's own key
+// Fields per riddle:
+//   id            stable unique identifier ("<chain>-NN")
+//   tier          1-10, position in the chain (drives difficulty/points)
 //   difficulty    display label for the difficulty tag
-//   clue          the riddle text (may contain a {{TRAIL}} placeholder — see
-//                 hints.js/game.js for how that gets filled in)
+//   clue          riddle text; riddles 2-10 contain {{PREV}}
 //   answerHashes  SHA-256 hashes of every accepted normalized answer
-//   answer        the canonical accepted answer, in plaintext, used by the
-//                 hint/reveal engine (js/hints.js) — never sent anywhere,
-//                 only read client-side for the progressive reveal
+//   answer        canonical answer in plaintext (used for {{PREV}}, hints, reveal)
 //   hint1/hint2   the two non-reveal hint stages
-//   explanation   shown after a correct/failed finish so the solution feels
-//                 earned rather than arbitrary
-//   theme         a short word representing this riddle's answer, collected
-//                 into the day's "Clue Trail" as each riddle is solved
+//   explanation   solution explanation
+//   theme         the answer word, collected into the day's "Clue Trail"
 //   points        awarded on a correct answer
-const ENGLISH_RIDDLE_POOL = {
-    1: [
+const RIDDLE_CHAINS = {
+    clock: [
         {
-            id: "en-t1-01", tier: 1, difficulty: "EASY",
-            clue: "Turn me on my side and I become endless. What single digit am I?",
-            answerHashes: ["2c624232cdd221771294dfbb310aca000a0df6ac8b66b696d90ef06fdefb64a3"],
-            answer: "8",
-            hint1: "Think about the infinity symbol.",
-            hint2: "It's a digit you can write without lifting your pen.",
-            explanation: "Rotate the digit 8 ninety degrees and it becomes the infinity symbol (∞).",
-            theme: "infinity", points: 100
-        },
-        {
-            id: "en-t1-02", tier: 1, difficulty: "EASY",
-            clue: "What five-letter word becomes shorter when you add two letters to it?",
-            answerHashes: ["f9b0078b5df596d2ea19010c001bbd009e651de2c57e8fb7e355f31eb9d3f739"],
-            answer: "short",
-            hint1: "Think about what the word describes, not just its length.",
-            hint2: "Add 'E' and 'R' to the end.",
-            explanation: "SHORT plus \"ER\" spells SHORTER — a longer word that means more short.",
-            theme: "irony", points: 100
-        },
-        {
-            id: "en-t1-03", tier: 1, difficulty: "EASY",
+            id: "clock-01", tier: 1, difficulty: "EASY",
             clue: "I have a face and two hands, but no arms or legs. What am I?",
-            answerHashes: ["f583a793a95fd25c63584df768a1b9e275f0d978293ffd93587c446b867ca31b", "d8198efa3604d164853468608c55efa148bc56e3564d5a30232bf98b8ab43aeb"],
-            answer: "a clock",
+            answerHashes: ["d8198efa3604d164853468608c55efa148bc56e3564d5a30232bf98b8ab43aeb","f583a793a95fd25c63584df768a1b9e275f0d978293ffd93587c446b867ca31b"],
+            answer: "clock",
             hint1: "You check me to stay on time.",
             hint2: "My hands point at numbers, not at things.",
-            explanation: "A clock has a \"face\" and \"hands,\" just named after body parts.",
-            theme: "time", points: 100
+            explanation: "A clock has a \"face\" and \"hands\", just named after body parts.",
+            theme: "clock", points: 100
         },
         {
-            id: "en-t1-04", tier: 1, difficulty: "EASY",
-            clue: "What has one eye but cannot see?",
-            answerHashes: ["d37e6b10ad528f320bd9887f16d913907760c864d32dc5dfa44ffa38803877c3", "09881f6ed93360a2f6ad81f435a8ca51ca4575d0f954f197ff8f7d16c6565562"],
-            answer: "a needle",
-            hint1: "You'll find me in a sewing kit.",
-            hint2: "Thread passes through my \"eye.\"",
-            explanation: "A needle's threading hole is called its \"eye,\" though it can't see anything.",
-            theme: "sight", points: 100
+            id: "clock-02", tier: 2, difficulty: "EASY",
+            clue: "{{PREV}} was your last answer. It measures something that waits for no one, can be spent but never saved, and flies when you're having fun. What is it?",
+            answerHashes: ["336074805fc853987abe6f7fe3ad97a6a6f3077a16391fec744f671a015fbd7e"],
+            answer: "time",
+            hint1: "It's what a clock tells you.",
+            hint2: "Four letters; you can \"waste\" it or \"kill\" it.",
+            explanation: "A clock measures TIME.",
+            theme: "time", points: 200
+        },
+        {
+            id: "clock-03", tier: 3, difficulty: "MEDIUM",
+            clue: "Rearrange the letters of {{PREV}} to spell a single entry on a shopping list.",
+            answerHashes: ["4a33eacd5fa65f2b2e2871cd131286b53c415b131666d71173bb6e3fe59361b3"],
+            answer: "item",
+            hint1: "Same four letters, new order.",
+            hint2: "It starts with I.",
+            explanation: "TIME rearranged is ITEM.",
+            theme: "item", points: 350
+        },
+        {
+            id: "clock-04", tier: 4, difficulty: "MEDIUM",
+            clue: "Change the first letter of {{PREV}} to S. You get the part of a flower that holds it up.",
+            answerHashes: ["919a11f948095f31d9220d1d6f1e4fda01b2826094c6d3c711cc8c6c696c34e0"],
+            answer: "stem",
+            hint1: "Swap I for S: _TEM.",
+            hint2: "Flowers grow on it.",
+            explanation: "ITEM with an S in front of TEM gives STEM.",
+            theme: "stem", points: 500
+        },
+        {
+            id: "clock-05", tier: 5, difficulty: "CHALLENGING",
+            clue: "Add one letter to {{PREV}} to get the back end of a ship.",
+            answerHashes: ["242870a148442709821ee4748e29d5c7bed9626e8cb4fd5a1c39d4bd42c42237"],
+            answer: "stern",
+            hint1: "It goes at the very end of the word.",
+            hint2: "Opposite of the bow.",
+            explanation: "STEM + R becomes STERN.",
+            theme: "stern", points: 700
+        },
+        {
+            id: "clock-06", tier: 6, difficulty: "CHALLENGING",
+            clue: "{{PREV}} is the back of a ship. What is the front called? (Hint: it's also a ribbon tied on a gift.)",
+            answerHashes: ["c177affdff64002e306226176d2b8da5b15b14ef87bb52c6ab58d7ad2bd80848","9602276cbd1d7c69c361a74715616c130cf24b5f83832f915c9a6e9e8a87f35d"],
+            answer: "bow",
+            hint1: "Three letters.",
+            hint2: "It rhymes with 'low' and 'go'.",
+            explanation: "The front of a ship is the BOW (or prow).",
+            theme: "bow", points: 1000
+        },
+        {
+            id: "clock-07", tier: 7, difficulty: "HARD",
+            clue: "What flies from a {{PREV}}, strikes its target, and is also a symbol on a road sign?",
+            answerHashes: ["864ea39fe7e2b27155a29e46fb9458d05e2ccade4151d02b7c851b10257eda7a"],
+            answer: "arrow",
+            hint1: "Think archery.",
+            hint2: "Five letters, starts with A.",
+            explanation: "You shoot an ARROW from a bow.",
+            theme: "arrow", points: 1400
+        },
+        {
+            id: "clock-08", tier: 8, difficulty: "HARD",
+            clue: "Add one letter to the front of {{PREV}} to describe a thin hallway or a close escape.",
+            answerHashes: ["5eda958e9ddee7721fb71e7a7618c64dbf20cc77b06ba4e4d2269d6c3e50655b"],
+            answer: "narrow",
+            hint1: "A letter at the very start.",
+            hint2: "Opposite of wide.",
+            explanation: "ARROW with an N in front becomes NARROW.",
+            theme: "narrow", points: 1900
+        },
+        {
+            id: "clock-09", tier: 9, difficulty: "VERY HARD",
+            clue: "Give the opposite of {{PREV}}.",
+            answerHashes: ["0abaa40b10436a8fbba40ad39a0ba58da06f7aa0fd12a488f1ee358ed04fb942","9331f09c96d5e52ecbef1725cf9491b57258666146f92e2abc8a36137f73080e"],
+            answer: "wide",
+            hint1: "Four letters.",
+            hint2: "A road can be this.",
+            explanation: "The opposite of NARROW is WIDE.",
+            theme: "wide", points: 2500
+        },
+        {
+            id: "clock-10", tier: 10, difficulty: "FINAL",
+            clue: "Change one letter of {{PREV}} to get what the moon pulls in and out twice a day.",
+            answerHashes: ["8a28929ac7f9a17e97a421ac2cd63ac73568ebe87bc0cee641a193d91c761577","0e714fd92f7538e3531b61c0eeb7f9c70e44475be7557df873b13df3af34225f"],
+            answer: "tide",
+            hint1: "Change the first letter.",
+            hint2: "It happens at the beach.",
+            explanation: "WIDE with W swapped for T is TIDE.",
+            theme: "tide", points: 4000
         }
     ],
-    2: [
+    spider: [
         {
-            id: "en-t2-01", tier: 2, difficulty: "EASY+",
-            clue: "What has a neck but no head, and wears a cap?",
-            answerHashes: ["d054e115f775781691e845b51d64d214060a5af029d9f4e299bdedce31f1ce20", "7def9c79e5be6d7a70022168b8b099ce1e707a2fd809a60fab73de6de578884b"],
-            answer: "a bottle",
-            hint1: "You'll often find me in a fridge.",
-            hint2: "You twist my cap to open me.",
-            explanation: "A bottle has a narrow \"neck\" and a \"cap,\" borrowing the words but not the body parts.",
-            theme: "objects", points: 200
+            id: "spider-01", tier: 1, difficulty: "EASY",
+            clue: "How many legs does a spider have?",
+            answerHashes: ["2c624232cdd221771294dfbb310aca000a0df6ac8b66b696d90ef06fdefb64a3","c195d2d8756234367242ba7616c5c60369bc25ced2dcb5b92808d31b58ef217a"],
+            answer: "8",
+            hint1: "More than an insect has.",
+            hint2: "Same as an octopus's arms.",
+            explanation: "Spiders have eight legs.",
+            theme: "8", points: 100
         },
         {
-            id: "en-t2-02", tier: 2, difficulty: "EASY+",
-            clue: "What can travel all the way around the world while staying stuck in one corner?",
-            answerHashes: ["181634c1edc55ce8f84f42d51a0d54f5ad5eab4d85b30dbc6af1f8184772c34e", "e0afcdbf6ad4adf566c572d7f7c34d4dfb85e5122bba750d6a3a5842f915d39b"],
-            answer: "a stamp",
-            hint1: "It rides on the outside of an envelope.",
-            hint2: "It's licked, stuck to a corner, and then the letter travels for it.",
-            explanation: "A postage stamp gets carried around the world while staying fixed to the same corner of an envelope.",
-            theme: "travel", points: 200
+            id: "spider-02", tier: 2, difficulty: "EASY",
+            clue: "A chessboard is {{PREV}} squares wide and {{PREV}} squares long. How many squares in total?",
+            answerHashes: ["a68b412c4282555f15546cf6e1fc42893b7e07f271557ceb021821098dd66c1b","bf9d197ad7d4b10e1255c39ad28f2de4dd7b2fea453e8dd05213bb24b6b36836","ed7e9e7b257f90dd58aa094f2272443e97e19b8c83b11902bfde677b3e1320fe"],
+            answer: "64",
+            hint1: "Multiply the number by itself.",
+            hint2: "8 × 8.",
+            explanation: "8 × 8 = 64.",
+            theme: "64", points: 200
         },
         {
-            id: "en-t2-03", tier: 2, difficulty: "EASY+",
-            clue: "The more you take away from me, the bigger I get. What am I?",
-            answerHashes: ["4216a2ed2deead505f7b910b571d87cfbdc286f036fffcdbbb80dd45e0c4c531", "d2d165dff04ba22532c70d8a1ec9fd87e2160e875875de9e830a64e899760d5d", "39ee4551970726c324df4ea3bf0760fe4ff35252340bfba7b1d4564454f9ccce"],
-            answer: "a hole",
-            hint1: "Think about digging, not spending.",
-            hint2: "The more dirt you remove, the deeper and wider it gets.",
-            explanation: "Digging out material from a hole only ever makes the hole larger.",
-            theme: "excavation", points: 200
+            id: "spider-03", tier: 3, difficulty: "MEDIUM",
+            clue: "What is the cube root of {{PREV}}?",
+            answerHashes: ["4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a","04efaf080f5a3e74e1c29d1ca6a48569382cbbcd324e8d59d2b83ef21c039f00"],
+            answer: "4",
+            hint1: "What number multiplied by itself three times gives 64?",
+            hint2: "It's less than 5 and more than 3.",
+            explanation: "4 × 4 × 4 = 64.",
+            theme: "4", points: 350
         },
         {
-            id: "en-t2-04", tier: 2, difficulty: "EASY+",
-            clue: "I'm not alive, but I grow. I don't have lungs, but I need air. I don't have a mouth, but water kills me. What am I?",
-            answerHashes: ["dc9f28b12dd1818ee42ffc92ecb940386214598837348d30d3c6c0b7b57e34c9"],
-            answer: "fire",
-            hint1: "You might light me with a match.",
-            hint2: "A bucket of water is my worst enemy.",
-            explanation: "Fire spreads (\"grows\"), needs oxygen, and is extinguished by water.",
-            theme: "flame", points: 200
+            id: "spider-04", tier: 4, difficulty: "MEDIUM",
+            clue: "There are {{PREV}} of them in a year. Which one comes right after autumn?",
+            answerHashes: ["30c5461fc27b84f1f1ad0a83162a26882b22d11cdfa45978dd21c810056e8d0e"],
+            answer: "winter",
+            hint1: "The count is the number of seasons.",
+            hint2: "It's the coldest.",
+            explanation: "There are 4 seasons, and winter follows autumn.",
+            theme: "winter", points: 500
+        },
+        {
+            id: "spider-05", tier: 5, difficulty: "CHALLENGING",
+            clue: "What soft white blanket falls in {{PREV}} and melts in spring?",
+            answerHashes: ["a746222f09d85605c52d4e636788d6ffdc274698b98b8c5f3244c06958683a69"],
+            answer: "snow",
+            hint1: "Think of what you build in a cold garden.",
+            hint2: "Four letters.",
+            explanation: "Snow falls in winter.",
+            theme: "snow", points: 700
+        },
+        {
+            id: "spider-06", tier: 6, difficulty: "CHALLENGING",
+            clue: "Roll {{PREV}} into three balls, stack them up, add a carrot nose. What have you built?",
+            answerHashes: ["4ac134964872c4b0e2027c2be20aa440fa4e699ba9c5b9f1929bdab52824e424","de0380c2de45430eb652fd249eec56626cf8c41f5c7a5b2f0c4400c42d60f870"],
+            answer: "snowman",
+            hint1: "It has coal for eyes.",
+            hint2: "It's a compound of the last answer.",
+            explanation: "Stack snow and you have a SNOWMAN.",
+            theme: "snowman", points: 1000
+        },
+        {
+            id: "spider-07", tier: 7, difficulty: "HARD",
+            clue: "A {{PREV}} fears me. I rise in the east, set in the west, and turn ice to water. What am I?",
+            answerHashes: ["27756f050e14a1cb1c1ee867f0eace9ea4d9fcb81b8bee089469f1ebd5fd7b17","f99f996daf45ff7005d515a01538d792c7449aa121b7469b8f52d426f3185613"],
+            answer: "sun",
+            hint1: "I'm the nearest star.",
+            hint2: "Three letters.",
+            explanation: "The sun melts a snowman.",
+            theme: "sun", points: 1400
+        },
+        {
+            id: "spider-08", tier: 8, difficulty: "HARD",
+            clue: "Add three letters to {{PREV}} to get the first day of the week.",
+            answerHashes: ["b6ac44e3f415a3a8475647092d3ea45fda2c4480219b7a660cb67a32dcf0882d"],
+            answer: "sunday",
+            hint1: "The three letters are a word on their own.",
+            hint2: "Add 'day'.",
+            explanation: "SUN + DAY = SUNDAY.",
+            theme: "sunday", points: 1900
+        },
+        {
+            id: "spider-09", tier: 9, difficulty: "VERY HARD",
+            clue: "After {{PREV}} comes the day named after the moon. What day is it?",
+            answerHashes: ["d618fb157a4b382e92fcd4a830c5fa8adef45a809543c524f7904e38f867dac8"],
+            answer: "monday",
+            hint1: "The start of the working week.",
+            hint2: "Six letters.",
+            explanation: "Monday follows Sunday and is named for the Moon.",
+            theme: "monday", points: 2500
+        },
+        {
+            id: "spider-10", tier: 10, difficulty: "FINAL",
+            clue: "Count the letters in {{PREV}} and multiply by the number of legs on a spider (your very first answer). What do you get?",
+            answerHashes: ["98010bd9270f9b100b6214a21754fd33bdc8d41b2bc9f9dd16ff54d3c34ffd71","2b8de4d500ddf4efa6aede01cc89479fae7b82abd3fe494dbb4a0f00b93ceb49","cf8470decf2d1297d26e5c752594bb2044d2ed87accbbcf7a975c7f27555ccd0"],
+            answer: "48",
+            hint1: "MONDAY has 6 letters.",
+            hint2: "6 × 8.",
+            explanation: "6 letters × 8 legs = 48.",
+            theme: "48", points: 4000
         }
     ],
-    3: [
+    towel: [
         {
-            id: "en-t3-01", tier: 3, difficulty: "MEDIUM",
-            clue: "A farmer has 17 sheep. All but 9 of them die. How many sheep does the farmer have left?",
-            answerHashes: ["19581e27de7ced00ff1ce50b2047e7a567c76b1cbaebabe5ef03f7c3017bb5b7"],
-            answer: "9",
-            hint1: "Read the sentence very literally.",
-            hint2: "\"All but 9 die\" tells you exactly how many survive.",
-            explanation: "\"All but 9 die\" means 9 sheep are the exception — they're the ones that lived.",
-            theme: "wording", points: 350
+            id: "towel-01", tier: 1, difficulty: "EASY",
+            clue: "What gets wetter the more it dries?",
+            answerHashes: ["10ca50a8a7148afd6d2a563e8ef8e05cfedd17fc97a6a5327cf9e5300b933e4b","b99f2a4d3849ceacf7835615378904b9cdcad6510f2c1349c296e6f6bc2ead72"],
+            answer: "towel",
+            hint1: "You use me after a shower.",
+            hint2: "I hang in the bathroom.",
+            explanation: "A towel gets wetter as it dries you.",
+            theme: "towel", points: 100
         },
         {
-            id: "en-t3-02", tier: 3, difficulty: "MEDIUM",
-            clue: "Take a number, subtract 6, then multiply the result by 4. You get 20. What was the number?",
-            answerHashes: ["4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"],
-            answer: "11",
-            hint1: "Work backwards from 20.",
-            hint2: "20 divided by 4 is 5 — now undo the subtraction.",
-            explanation: "20 ÷ 4 = 5, and 5 + 6 = 11.",
-            theme: "algebra", points: 350
+            id: "towel-02", tier: 2, difficulty: "EASY",
+            clue: "Change one letter of {{PREV}} to get a tall structure on a castle.",
+            answerHashes: ["ad2015263f339bff96818238148b790bd02be561472f4ea7db44498caa0b6558"],
+            answer: "tower",
+            hint1: "Change the last letter.",
+            hint2: "Rapunzel was stuck in one.",
+            explanation: "TOWEL with L swapped for R is TOWER.",
+            theme: "tower", points: 200
         },
         {
-            id: "en-t3-03", tier: 3, difficulty: "MEDIUM",
-            clue: "I am a three-digit number. My tens digit is 5 more than my ones digit. My hundreds digit is 8 less than my tens digit. What number am I?",
-            answerHashes: ["7559ca4a957c8c82ba04781cd66a68d6022229fca0e8e88d8e487c96ee4446d0"],
-            answer: "194",
-            hint1: "Start by naming the ones digit as a variable and build the others from it.",
-            hint2: "Only one single-digit value keeps every digit between 0 and 9.",
-            explanation: "If the ones digit is 4, the tens digit is 4+5=9, and the hundreds digit is 9-8=1 — giving 194.",
-            theme: "digits", points: 350
+            id: "towel-03", tier: 3, difficulty: "MEDIUM",
+            clue: "Swap the first letter of {{PREV}} for P to get what a battery supplies.",
+            answerHashes: ["07d715edb696fb5f628f7298e5d7217ed4d2bdfc5347a1c55fee30832267f21d"],
+            answer: "power",
+            hint1: "P + OWER.",
+            hint2: "Electricity is a form of it.",
+            explanation: "TOWER becomes POWER.",
+            theme: "power", points: 350
         },
         {
-            id: "en-t3-04", tier: 3, difficulty: "MEDIUM",
-            clue: "What comes next in this sequence? J, F, M, A, M, J, ...",
-            answerHashes: ["189f40034be7a199f1fa9891668ee3ab6049f82d38c68be70f596eab2e1857b7"],
-            answer: "j",
-            hint1: "This isn't a math sequence.",
-            hint2: "Each letter starts the name of a month.",
-            explanation: "The letters are the first letters of January through June — the next month is July, starting with J.",
-            theme: "calendar", points: 350
-        }
-    ],
-    4: [
-        {
-            id: "en-t4-01", tier: 4, difficulty: "MEDIUM+",
-            clue: "I speak without a mouth and hear without ears. I have no body, but I come alive with the wind. What am I?",
-            answerHashes: ["73bbe8fe8b2b7b72adc45c0b767e401f5c3072b21bd1da2316e6df93bd207cf7", "092c79e8f80e559e404bcf660c48f3522b67aba9ff1484b0367e1a4ddef7431d"],
-            answer: "an echo",
-            hint1: "You might hear me in a canyon or an empty room.",
-            hint2: "I repeat exactly what you say.",
-            explanation: "An echo is just reflected sound — it \"speaks\" your own words back with no mouth of its own.",
-            theme: "sound", points: 500
+            id: "towel-04", tier: 4, difficulty: "MEDIUM",
+            clue: "The unit of {{PREV}} is named after a Scottish engineer, James. What is the unit?",
+            answerHashes: ["13fb2af44882e8093c469e13bd2ea3eb91f6c56560e0039ed7961555cdc46dab","9d9d9fccdc11cc8c1722a7eb372dbbf080e413e1c478b5a7b6aad59c4edc162a"],
+            answer: "watt",
+            hint1: "A light bulb is rated in it.",
+            hint2: "Four letters.",
+            explanation: "Power is measured in watts, after James Watt.",
+            theme: "watt", points: 500
         },
         {
-            id: "en-t4-02", tier: 4, difficulty: "MEDIUM+",
-            clue: "Rearrange the letters of the word LISTEN to spell a word meaning \"quiet.\"",
-            answerHashes: ["5a9b9fc8e986cc2fc9439778b39f965ea4b55fa030548123d951986d386d4c70"],
-            answer: "silent",
-            hint1: "It's a classic anagram pair.",
-            hint2: "Both words use exactly the same six letters.",
-            explanation: "LISTEN and SILENT are anagrams — same letters, rearranged.",
-            theme: "anagram", points: 500
+            id: "towel-05", tier: 5, difficulty: "CHALLENGING",
+            clue: "Insert one letter into {{PREV}} to make the liquid that falls as rain.",
+            answerHashes: ["0f4168490e38b8447e11ba4bd656aa11b925bd22af30bac464bc153fdb608501"],
+            answer: "water",
+            hint1: "Add an E.",
+            hint2: "You're drinking it.",
+            explanation: "WATT with an E added becomes WATER.",
+            theme: "water", points: 700
         },
         {
-            id: "en-t4-03", tier: 4, difficulty: "MEDIUM+",
-            clue: "A butcher is 6 feet tall and wears size 12 shoes. What does he weigh?",
-            answerHashes: ["59d6d61431fce7d91388d0c60374ddaadc1acd8370221e11b029621656d5ccec"],
-            answer: "meat",
-            hint1: "The height and shoe size are a distraction.",
-            hint2: "Think about what a butcher weighs on his scale, not on a bathroom scale.",
-            explanation: "It's a pun: a butcher weighs meat, not himself — the physical details are irrelevant.",
-            theme: "homophone", points: 500
+            id: "towel-06", tier: 6, difficulty: "CHALLENGING",
+            clue: "{{PREV}}, when it freezes, becomes what?",
+            answerHashes: ["4cb0b250c6250d528f3e61d07d970892168db68bbff1ea5be4a851eda411adfb"],
+            answer: "ice",
+            hint1: "Three letters.",
+            hint2: "It floats in your drink.",
+            explanation: "Frozen water is ice.",
+            theme: "ice", points: 1000
         },
         {
-            id: "en-t4-04", tier: 4, difficulty: "MEDIUM+",
-            clue: "Using only US quarters, dimes, and pennies (no nickels), what is the fewest number of coins that add up to exactly 99 cents?",
-            answerHashes: ["19581e27de7ced00ff1ce50b2047e7a567c76b1cbaebabe5ef03f7c3017bb5b7"],
-            answer: "9",
-            hint1: "Use as many quarters as you can first.",
-            hint2: "3 quarters, then fill the rest with dimes, then pennies.",
-            explanation: "3 quarters (75¢) + 2 dimes (20¢) + 4 pennies (4¢) = 99¢, using 9 coins — the minimum possible without a nickel.",
-            theme: "currency", points: 500
-        }
-    ],
-    5: [
-        {
-            id: "en-t5-01", tier: 5, difficulty: "CHALLENGING",
-            clue: "What 5-letter word looks the same read forwards, backwards, upside down, and in a mirror?",
-            answerHashes: ["43e7018b6f3e7a16b6ce9d808fa9838c633e0f151b6e501494070ebfe95b6114"],
-            answer: "swims",
-            hint1: "Think about which letters have symmetry when flipped.",
-            hint2: "It's a common verb about moving through water.",
-            explanation: "In a simple block font, S, W, I, M, S each map onto another symmetric shape when rotated 180°, so SWIMS reads the same upside down.",
-            theme: "symmetry", points: 700
+            id: "towel-07", tier: 7, difficulty: "HARD",
+            clue: "Add two letters to the front of {{PREV}} to get what something costs.",
+            answerHashes: ["683b531f41ec88a2f345b727afe59757b73162a340a65c86bba62866f8fe556c"],
+            answer: "price",
+            hint1: "PR + ICE.",
+            hint2: "It's on the tag.",
+            explanation: "ICE with PR in front is PRICE.",
+            theme: "price", points: 1400
         },
         {
-            id: "en-t5-02", tier: 5, difficulty: "CHALLENGING",
-            clue: "If 2 typists can type 2 pages in 2 minutes, how many typists are needed to type 18 pages in 6 minutes?",
-            answerHashes: ["e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683"],
-            answer: "6",
-            hint1: "First figure out how many pages one typist produces per minute.",
-            hint2: "One typist types 1 page every 2 minutes — so 3 pages in 6 minutes.",
-            explanation: "Each typist manages 3 pages in 6 minutes, so 18 pages needs 18 ÷ 3 = 6 typists.",
-            theme: "rate of work", points: 700
+            id: "towel-08", tier: 8, difficulty: "HARD",
+            clue: "Change one letter of {{PREV}} to get what a winner receives.",
+            answerHashes: ["72a7a4f82e487ef3a4dd7287aa472ffacc126e4fb72ee4d307f913589873e7b9"],
+            answer: "prize",
+            hint1: "Swap the C.",
+            hint2: "A trophy is one.",
+            explanation: "PRICE with C swapped for Z is PRIZE.",
+            theme: "prize", points: 1900
         },
         {
-            id: "en-t5-03", tier: 5, difficulty: "CHALLENGING",
-            clue: "I am an odd number spelled out in English. Remove one letter from me and I become even. What number am I?",
-            answerHashes: ["3ba8d02b16fd2a01c1a8ba1a1f036d7ce386ed953696fa57331c2ac48a80b255"],
-            answer: "seven",
-            hint1: "Only one English number word does this.",
-            hint2: "Remove the S from the front.",
-            explanation: "SEVEN minus its first letter S spells EVEN.",
-            theme: "wordplay", points: 700
+            id: "towel-09", tier: 9, difficulty: "VERY HARD",
+            clue: "Winners get a round disc of gold, silver or bronze hung around the neck as a {{PREV}}. What is it?",
+            answerHashes: ["b23a57f108a6a63099a6e412ea7d5b4d741ed3ae577c8287cd987908a6f590c0"],
+            answer: "medal",
+            hint1: "Olympians wear it.",
+            hint2: "Five letters.",
+            explanation: "A medal is a typical prize.",
+            theme: "medal", points: 2500
         },
         {
-            id: "en-t5-04", tier: 5, difficulty: "CHALLENGING",
-            clue: "A man looks at a photograph and says: \"I have no brothers or sisters, but that man's father is my father's son.\" Who is in the photograph?",
-            answerHashes: ["38c3baac1ce5961866f65ec3a021aff8a48f1ea6643f5685a8e54b9f280b386d"],
-            answer: "my son",
-            hint1: "\"My father's son,\" with no siblings, can only be one person.",
-            hint2: "\"My father's son\" (with no siblings) is the speaker himself.",
-            explanation: "Since the speaker has no siblings, \"my father's son\" is the speaker himself — so the photo shows his own son.",
-            theme: "lineage", points: 700
-        }
-    ],
-    6: [
-        {
-            id: "en-t6-01", tier: 6, difficulty: "CHALLENGING+",
-            clue: "What common English word contains all five vowels — A, E, I, O, U — appearing in that exact order, exactly once each?",
-            answerHashes: ["f3174416b5f94b068d23041a4925f664c8a596c0aa862697e3bf9d62dc2e1bb4"],
-            answer: "facetious",
-            hint1: "It means \"treating serious matters with inappropriate humor.\"",
-            hint2: "It starts with F and ends with -OUS.",
-            explanation: "F-A-C-E-T-I-O-U-S runs through A, E, I, O, U in order, one each.",
-            theme: "vowels", points: 1000
-        },
-        {
-            id: "en-t6-02", tier: 6, difficulty: "CHALLENGING+",
-            clue: "What 7-letter word for a reclining chair becomes a word meaning \"more extended\" when you remove its third letter?",
-            answerHashes: ["96b09253a1c42b8219879c4e4c677a500b5eee59ff2d6718f6755ee1b7ed983a"],
-            answer: "lounger",
-            hint1: "You might relax on one by a pool.",
-            hint2: "Remove the U.",
-            explanation: "LOUNGER minus its third letter (U) spells LONGER.",
-            theme: "wordplay", points: 1000
-        },
-        {
-            id: "en-t6-03", tier: 6, difficulty: "CHALLENGING+",
-            clue: "Take the number of sides on a hexagon, multiply it by the number of sides on a triangle, then subtract the number of sides on a square. What do you get?",
-            answerHashes: ["8527a891e224136950ff32ca212b45bc93f69fbb801c3b1ebedac52775f99e61"],
-            answer: "14",
-            hint1: "A hexagon has 6 sides, a triangle has 3.",
-            hint2: "6 × 3 = 18, then subtract the square's 4 sides.",
-            explanation: "6 × 3 = 18, and 18 − 4 = 14.",
-            theme: "geometry", points: 1000
-        },
-        {
-            id: "en-t6-04", tier: 6, difficulty: "CHALLENGING+",
-            clue: "What single letter appears twice in \"week,\" once in \"year,\" but never in \"day\"?",
-            answerHashes: ["3f79bb7b435b05321651daefd374cdc681dc06faa65e374e38337b88ca046dea"],
-            answer: "e",
-            hint1: "Spell each word out loud in your head.",
-            hint2: "It's a vowel.",
-            explanation: "\"WEEK\" has two E's, \"YEAR\" has one E, and \"DAY\" has none.",
-            theme: "letters", points: 1000
-        }
-    ],
-    7: [
-        {
-            id: "en-t7-01", tier: 7, difficulty: "HARD",
-            clue: "Pick any number. Double it, add 10, then cut the result in half, then subtract your original number. What do you always get, no matter which number you started with?",
-            answerHashes: ["ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d"],
-            answer: "5",
-            hint1: "Try it with two different starting numbers and compare.",
-            hint2: "Write it algebraically: (2x + 10) / 2 − x.",
-            explanation: "(2x + 10) / 2 simplifies to x + 5; subtracting x always leaves 5, regardless of x.",
-            theme: "invariant", points: 1400
-        },
-        {
-            id: "en-t7-02", tier: 7, difficulty: "HARD",
-            clue: "What word starts with E, ends with E, but is said to only ever hold one letter?",
-            answerHashes: ["4c503ca67761e5c4aaecfe996244c25d8c0b40902d1085c85b4468bd567548c6"],
-            answer: "envelope",
-            hint1: "You'd mail it.",
-            hint2: "It usually contains a single paper letter.",
-            explanation: "An ENVELOPE starts and ends with E, and typically holds exactly one (paper) letter.",
-            theme: "wordplay", points: 1400
-        },
-        {
-            id: "en-t7-03", tier: 7, difficulty: "HARD",
-            clue: "A man builds a house with four walls. Every single wall faces south. A bear walks past one of the windows. What color is the bear?",
-            answerHashes: ["018fa96a44715c90bf93be148069cb28dd45d398f2cc75aa1565311f6e55d174"],
-            answer: "white",
-            hint1: "Where on Earth could every wall possibly face south?",
-            hint2: "The house must be at the North Pole.",
-            explanation: "Every wall faces south only at the North Pole, where the local bears are polar bears — white.",
-            theme: "geography", points: 1400
-        },
-        {
-            id: "en-t7-04", tier: 7, difficulty: "HARD",
-            clue: "There is a famous 6-digit number where multiplying it by 2, 3, 4, 5, or 6 just rearranges its own digits into a new order. What is that number?",
-            answerHashes: ["ebd72b510911af3e254a030cd891cb804e1902189eee7a0f6199472eb5e4dba2"],
-            answer: "142857",
-            hint1: "It's connected to the fraction 1/7.",
-            hint2: "1/7 = 0.142857142857..., repeating forever.",
-            explanation: "142857 is the repeating decimal of 1/7, and multiplying it by 2 through 6 cycles the same six digits.",
-            theme: "cyclic numbers", points: 1900
-        }
-    ],
-    8: [
-        {
-            id: "en-t8-01", tier: 8, difficulty: "HARD+",
-            clue: "Spelled out in English, one number's letters fall in perfect alphabetical order — no other number shares this property. Which number is it?",
-            answerHashes: ["9cee2304bd633d42c35db17c1427a273668bd3166487f924216d807a566a8e73"],
-            answer: "forty",
-            hint1: "Check the letters F, O, R, T, Y.",
-            hint2: "It's a multiple of ten.",
-            explanation: "F-O-R-T-Y: each letter comes later in the alphabet than the one before it.",
-            theme: "alphabetical order", points: 1900
-        },
-        {
-            id: "en-t8-02", tier: 8, difficulty: "HARD+",
-            clue: "I am a 6-letter word. Remove my last letter and I become the number 12, spelled out. What word am I?",
-            answerHashes: ["219d9757b9f4c227b66e75e28922fb5e945af0b043260bcdced849e43b584905"],
-            answer: "dozens",
-            hint1: "Think in groups of 12.",
-            hint2: "Remove the trailing S.",
-            explanation: "DOZENS minus its final S spells DOZEN, which means 12.",
-            theme: "wordplay", points: 1900
-        },
-        {
-            id: "en-t8-03", tier: 8, difficulty: "HARD+",
-            clue: "I am a two-digit number. My digits add up to 15. Reverse my digits and the result is 27 less than I am. What number am I?",
-            answerHashes: ["7b1a278f5abe8e9da907fc9c29dfd432d60dc76e17b0fabab659d2a508bc65c4"],
-            answer: "96",
-            hint1: "Let the digits be a and b, with a+b=15.",
-            hint2: "The reversal condition means the tens digit is 3 more than the ones digit.",
-            explanation: "With a+b=15 and a−b=3 (from the reversal gap of 27=9×3), a=9 and b=6, giving 96; reversed is 69, and 96−69=27.",
-            theme: "digit reversal", points: 1900
-        },
-        {
-            id: "en-t8-04", tier: 8, difficulty: "HARD+",
-            clue: "What letter comes next in this sequence? O, T, T, F, F, S, S, E, ...",
-            answerHashes: ["1b16b1df538ba12dc3f97edbb85caa7050d46c148134290feba80f8236c83db9"],
-            answer: "n",
-            hint1: "These aren't random letters.",
-            hint2: "Each one starts the spelling of a number: One, Two, Three...",
-            explanation: "The letters are the first letters of One, Two, Three, Four, Five, Six, Seven, Eight — next comes Nine.",
-            theme: "sequences", points: 1900
-        }
-    ],
-    9: [
-        {
-            id: "en-t9-01", tier: 9, difficulty: "VERY HARD",
-            clue: "A snail sits at the bottom of a 20-foot well. Each day it climbs 3 feet, but each night it slides back 2 feet. On what day number does it finally escape the well?",
-            answerHashes: ["4ec9599fc203d176a301536c2e091a19bc852759b255bd6818810a42c5fed14a"],
-            answer: "18",
-            hint1: "The snail doesn't slide back on the day it finally escapes.",
-            hint2: "It gains a net 1 foot per full day-night cycle until the last day.",
-            explanation: "After 17 full cycles the snail is at 17 feet; on day 18 it climbs the remaining 3 feet to reach 20 and escapes before nightfall.",
-            theme: "rate race", points: 2500
-        },
-        {
-            id: "en-t9-02", tier: 9, difficulty: "VERY HARD",
-            clue: "A number always leaves a remainder of 4 when divided by 5, by 6, or by 7. What is the smallest such number greater than 4?",
-            answerHashes: ["802b906a18591ead8a6dd809b262ace4c65c16e89764c40ae326cfcff811e10c"],
-            answer: "214",
-            hint1: "The number minus 4 must be divisible by 5, 6, and 7 all at once.",
-            hint2: "Find the least common multiple of 5, 6, and 7 first.",
-            explanation: "The LCM of 5, 6, and 7 is 210, so the smallest qualifying number is 210 + 4 = 214.",
-            theme: "modular arithmetic", points: 2500
-        },
-        {
-            id: "en-t9-03", tier: 9, difficulty: "VERY HARD",
-            clue: "In a certain code, MONEY is written as NPOFZ. Using that same code, how is RIDDLE written?",
-            answerHashes: ["8524a43e8c31d058107f3d7d6132ba105c3ecd2cf19c893d50a065101c44946a"],
-            answer: "sjeemf",
-            hint1: "Compare each letter of MONEY to its coded version.",
-            hint2: "Every letter is shifted forward by exactly one place in the alphabet.",
-            explanation: "Shifting R,I,D,D,L,E forward by one letter each gives S,J,E,E,M,F.",
-            theme: "ciphers", points: 2500
-        },
-        {
-            id: "en-t9-04", tier: 9, difficulty: "VERY HARD",
-            clue: "A bat and a ball together cost $1.10. The bat costs exactly $1.00 more than the ball. How many cents does the ball cost?",
-            answerHashes: ["ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d"],
-            answer: "5",
-            hint1: "The ball does not cost 10 cents — check your assumption.",
-            hint2: "If the ball is x cents, the bat is (x+100) cents, and 2x+100=110.",
-            explanation: "Solving 2x + 100 = 110 gives x = 5, so the ball costs 5 cents and the bat costs 105 cents.",
-            theme: "cost puzzle", points: 2500
-        }
-    ],
-    10: [
-        {
-            id: "en-t10-01", tier: 10, difficulty: "FINAL",
-            clue: "{{TRAIL}}Every riddle today has led here. Think about a clever solution and a small metal device that opens a lock — one four-letter word means both. It's also the very last word this game is always one riddle away from. What word is it?",
-            answerHashes: ["2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683"],
-            answer: "key",
-            hint1: "It's the same word for \"a clever insight\" and \"what opens a lock.\"",
-            hint2: "It's also hidden in the phrase \"the ___ to solving this.\"",
-            explanation: "\"Key\" means both a clever, essential insight and the object that opens a lock — and this whole game is always one riddle away from it.",
-            theme: "finale", points: 4000
-        },
-        {
-            id: "en-t10-02", tier: 10, difficulty: "FINAL",
-            clue: "{{TRAIL}}For the final calculation: multiply the number of hours shown on a clock face by the number of days in a week, then add the number of sides on a stop sign. What do you get?",
-            answerHashes: ["8241649609f88ccd2a0a5b233a07a538ec313ff6adf695aa44a969dbca39f67d"],
-            answer: "92",
-            hint1: "A clock face shows 12 hours, a week has 7 days, a stop sign is an octagon.",
-            hint2: "12 × 7 = 84, then add the stop sign's 8 sides.",
-            explanation: "12 × 7 = 84, and 84 + 8 = 92.",
-            theme: "synthesis", points: 4000
-        },
-        {
-            id: "en-t10-03", tier: 10, difficulty: "FINAL",
-            clue: "{{TRAIL}}One last puzzle: multiply the number of letters in \"FRIDAY\" by 5 (the weekday it usually falls on), then subtract the number of letters in \"RIDDLE\". What do you get?",
-            answerHashes: ["c2356069e9d1e79ca924378153cfbbfb4d4416b1f99d41a2940bfdb66c5319db"],
-            answer: "24",
-            hint1: "FRIDAY has 6 letters.",
-            hint2: "6 × 5 = 30, then subtract RIDDLE's 6 letters.",
-            explanation: "6 × 5 = 30, and 30 − 6 = 24.",
-            theme: "synthesis", points: 4000
-        },
-        {
-            id: "en-t10-04", tier: 10, difficulty: "FINAL",
-            clue: "{{TRAIL}}The finale: take the number of letters in \"CLUE\", cube it, then subtract the number of letters in \"RIDDLE\". What do you get?",
-            answerHashes: ["6208ef0f7750c111548cf90b6ea1d0d0a66f6bff40dbef07cb45ec436263c7d6"],
-            answer: "58",
-            hint1: "CLUE has 4 letters. What's 4 cubed?",
-            hint2: "4³ = 64, then subtract RIDDLE's 6 letters.",
-            explanation: "4³ = 64, and 64 − 6 = 58.",
-            theme: "synthesis", points: 4000
+            id: "towel-10", tier: 10, difficulty: "FINAL",
+            clue: "Change one letter of {{PREV}} to get the hard shiny material that gold, silver and bronze are all examples of.",
+            answerHashes: ["03ecab669ba200ba17f994677e88894400fd627e6f70439247ce0cbda8ca9a20"],
+            answer: "metal",
+            hint1: "Swap the D.",
+            hint2: "Iron is another one.",
+            explanation: "MEDAL with D swapped for T is METAL.",
+            theme: "metal", points: 4000
         }
     ]
 };
 
-const RIDDLE_TIERS = Object.keys(ENGLISH_RIDDLE_POOL).map(Number).sort((a, b) => a - b);
+const CHAIN_NAMES = Object.keys(RIDDLE_CHAINS);

@@ -1,7 +1,7 @@
 # Clue: One Riddle Away
 
 A single-player daily riddle game. English-only for now. Each player gets a
-personalized set of 10 riddles per local calendar day, increasing in
+personalized chain of 10 linked riddles per local calendar day, increasing in
 difficulty from a confident warm-up to a genuine finale.
 
 ## Live game
@@ -20,8 +20,8 @@ python3 -m http.server 8000
 
 - `index.html` — page structure and game screens
 - `css/styles.css` — visual design and animations
-- `js/questions.js` — the English riddle pool, organized by difficulty tier (1-10)
-- `js/riddle-selector.js` — deterministic, per-player daily riddle selection and recent-riddle avoidance
+- `js/questions.js` — the English riddle chains: each is 10 linked riddles where answer N is the clue for riddle N+1
+- `js/riddle-selector.js` — deterministic, per-player daily chain selection and recent-chain avoidance
 - `js/storage.js` — daily-challenge state persistence (so a refresh or restart never rerolls today's riddles)
 - `js/hints.js` — the progressive hint/reveal engine
 - `js/share.js` — the spoiler-free "Share my result" text, share menu and copy fallback
@@ -35,10 +35,10 @@ python3 -m http.server 8000
 ## Daily challenge rules
 
 - Exactly 10 riddles per player per local calendar day — never 9, never 11, no bonus riddle
-- Riddles are assigned deterministically from `(player ID, local date, difficulty tier)`: the same player always gets the same 10 riddles on the same day, but different players generally get different riddles
+- Riddles are assigned deterministically from `(player ID, local date)`: the same player always gets the same chain on the same day, but different players generally get different chains. In a chain, the answer to each riddle is the clue for the next, up to riddle 10
 - **One attempt per player per local calendar day.** A refresh or a closed-and-reopened tab resumes an in-progress attempt exactly where it left off, but running out of lives or banking points ends that attempt for good — it does not grant a new one. Only finishing or starting a new local day unlocks a fresh attempt
 - Once an attempt ends (by busting, banking, or solving all 10), that day's challenge is locked until the next local day
-- Riddles avoid repeating ones the same player saw in roughly the last 3 weeks, when the pool allows it
+- Chains avoid repeating one the same player saw in roughly the last 3 weeks, when more than one chain is available
 - Four lives per attempt; each riddle offers up to 2 written hints (costing round points) and a length-aware reveal (costing a life) — see "Hints and reveals" below
 - A new challenge becomes available at 12:00 AM in the player's local timezone
 

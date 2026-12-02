@@ -163,7 +163,12 @@ function startGame() {
 
     initAudio();
 
-    if (existing && existing.status === 'in_progress') {
+    // A saved attempt from the old random-riddle format can't be resumed.
+    const existingRiddles = existing && existing.status === 'in_progress'
+        ? resolveRiddlesFromIds(existing.riddleIds)
+        : null;
+
+    if (existingRiddles) {
         // Resume exactly where the player left off (e.g. after a refresh).
         dailyState = existing;
         currentLevel = existing.currentIndex;
@@ -214,21 +219,20 @@ function showSolvedChoice() {
 
 function resolveRiddlesFromIds(riddleIds) {
     const byId = new Map();
-    for (const tier of RIDDLE_TIERS) {
-        for (const riddle of ENGLISH_RIDDLE_POOL[tier]) {
+    for (const name of CHAIN_NAMES) {
+        for (const riddle of RIDDLE_CHAINS[name]) {
             byId.set(riddle.id, riddle);
         }
     }
+    if (!riddleIds.every((id) => byId.has(id))) return null;
     return riddleIds.map((id) => ({ ...byId.get(id) }));
 }
 
-function fillTrailPlaceholder(clueTemplate, trail) {
-    if (!clueTemplate.includes('{{TRAIL}}')) return clueTemplate;
-    if (!trail || trail.length === 0) return clueTemplate.replace('{{TRAIL}}', '');
-    const list = trail.length === 1
-        ? trail[0]
-        : `${trail.slice(0, -1).join(', ')} and ${trail[trail.length - 1]}`;
-    return clueTemplate.replace('{{TRAIL}}', `Today's clues touched on ${list}. `);
+// Riddles 2-10 are built from the previous riddle's answer.
+function fillPrevPlaceholder(clueTemplate, index) {
+    if (!clueTemplate.includes('{{PREV}}')) return clueTemplate;
+    const prev = index > 0 ? QUESTIONS[index - 1].answer : '';
+    return clueTemplate.replaceAll('{{PREV}}', `<strong class="text-orange-700 uppercase">${prev}</strong>`);
 }
 
 function renderClueTrail() {
@@ -252,7 +256,7 @@ function loadLevel() {
 
     document.getElementById('level-tag').textContent = `RIDDLE ${currentLevel + 1}/${QUESTIONS.length}`;
     document.getElementById('difficulty-tag').textContent = data.difficulty;
-    const clueWithTrail = fillTrailPlaceholder(data.clue, dailyState ? dailyState.trail : []);
+    const clueWithTrail = fillPrevPlaceholder(data.clue, currentLevel);
     document.getElementById('clue-text').innerHTML = clueWithTrail.replace(/\n/g, "<br>");
     document.getElementById('answer-input').value = "";
     document.getElementById('answer-input').disabled = false;
