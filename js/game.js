@@ -142,7 +142,7 @@ function showScreen(screenId) {
     document.getElementById(screenId).classList.remove('hidden');
 }
 
-function startGame() {
+async function startGame() {
     if (renewChallengeIfDateChanged()) return;
 
     selectionPlayerId = getSelectionPlayerId();
@@ -165,7 +165,7 @@ function startGame() {
 
     // A saved attempt from the old random-riddle format can't be resumed.
     const existingRiddles = existing && existing.status === 'in_progress'
-        ? resolveRiddlesFromIds(existing.riddleIds)
+        ? resolveRiddlesFromIds(existing.riddleIds, existing.customRiddles)
         : null;
 
     if (existingRiddles) {
@@ -177,16 +177,19 @@ function startGame() {
         lives = existing.lives;
     } else {
         // No attempt started yet today.
-        const riddles = pickDailyRiddles(selectionPlayerId, dailyKey);
+        const generated = await fetchGeneratedChain(selectionPlayerId, dailyKey);
+        const riddles = generated || pickDailyRiddles(selectionPlayerId, dailyKey);
         recordRiddlesShown(riddles.map((r) => r.id), dailyKey);
         dailyState = createFreshDailyState(selectionPlayerId, dailyKey, riddles.map((r) => r.id));
+        // Generated riddles aren't in the built-in set, so keep them in the saved state.
+        if (generated) dailyState.customRiddles = generated;
         currentLevel = 0;
         pendingScore = 0;
         bankedScore = 0;
         lives = maxLives;
     }
 
-    QUESTIONS.splice(0, QUESTIONS.length, ...resolveRiddlesFromIds(dailyState.riddleIds));
+    QUESTIONS.splice(0, QUESTIONS.length, ...resolveRiddlesFromIds(dailyState.riddleIds, dailyState.customRiddles));
 
     gameActive = true;
     adaptiveAgent.startSession();
@@ -217,7 +220,36 @@ function showSolvedChoice() {
     showScreen('crossroads-screen');
 }
 
-function resolveRiddlesFromIds(riddleIds) {
+// Asks the server's riddle agent for today's personal chain. Returns null on any
+// failure so the caller falls back to the built-in chains.
+async function fetchGeneratedChain(playerId, dateKey) {
+    const button = document.getElementById('start-game-button');
+    const originalLabel = button.textContent;
+    button.disabled = true;
+    button.textContent = 'PREPARING YOUR RIDDLES…';
+    try {
+        const res = await fetch(`/api/daily-chain?playerId=${encodeURIComponent(playerId)}&date=${encodeURIComponent(dateKey)}`, {
+            signal: AbortSignal.timeout(55000)
+        });
+        if (!res.ok) return null;
+        const { riddles } = await res.json();
+        const valid = Array.isArray(riddles) && riddles.length === 10 && riddles.every((r, i) =>
+            r && typeof r.id === 'string' && typeof r.clue === 'string' && typeof r.answer === 'string'
+            && Array.isArray(r.answerHashes) && (i === 0 || r.clue.includes('{{PREV}}')));
+        return valid ? riddles : null;
+    } catch {
+        return null;
+    } finally {
+        button.disabled = false;
+        button.textContent = originalLabel;
+    }
+}
+
+function resolveRiddlesFromIds(riddleIds, customRiddles) {
+    if (Array.isArray(customRiddles) && customRiddles.length === riddleIds.length
+        && customRiddles.every((r, i) => r.id === riddleIds[i])) {
+        return customRiddles.map((r) => ({ ...r }));
+    }
     const byId = new Map();
     for (const name of CHAIN_NAMES) {
         for (const riddle of RIDDLE_CHAINS[name]) {

@@ -29,6 +29,7 @@ python3 -m http.server 8000
 - `js/adaptive.js` — performance and integrity tracking (no longer unlocks extra riddles)
 - `js/player.js` — first-visit name collection and backend registration
 - `js/game.js` — gameplay, scoring, hints, lives, audio, and screen flow
+- `api/daily-chain.js` + `lib/chain-generator.js` — the riddle agent: asks Claude for a fresh personal 10-riddle chain per player per day, checks it with a second solver pass, caches it in Vercel Blob, and falls back to the built-in chains if anything fails
 - `api/players.js` — validated server-side player registration
 - `js/archive/gujarati-riddles.js` — the original Gujarati riddle set, preserved but not loaded by the app (see below)
 
@@ -89,3 +90,7 @@ Clue is English-only for this release. Gujarati support was removed from the act
 First-time players are asked for a name and shown a storage notice before continuing. The backend validates the name, stores it with a random player ID and signup timestamp in a private Vercel Blob store, and returns the ID to the browser. Player records are not publicly readable.
 
 The player ID and name are kept in `localStorage` for normal use, and also set as a same-site cookie by the server's response (1-year expiry) so identity survives browser-level storage eviction — see "Remaining limitations" above.
+
+## Riddle agent setup
+
+Set `ANTHROPIC_API_KEY` in the Vercel project's environment variables (optionally `ANTHROPIC_MODEL`). Without it, or if generation fails, players get a built-in chain from `js/questions.js`.
